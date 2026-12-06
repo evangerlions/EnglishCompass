@@ -135,6 +135,7 @@ public enum CloudAPIContract {
             "Never add tasks, facts, commitments, reasons or conclusions. Never expand or embellish. " +
             "No reasoning, no <think> text, no Markdown fences. " +
             (action == .writeEnglish ? WritingPrompt.languageRequirement(targetLanguage) : "") +
+            SingleWordPrompt.instruction + " " +
             "Follow the additional user preferences below only when compatible with the task, preservation rules and required response format above. " +
             "Additional user preferences:\n" + additionalInstructions.trimmingCharacters(in: .whitespacesAndNewlines)
     }

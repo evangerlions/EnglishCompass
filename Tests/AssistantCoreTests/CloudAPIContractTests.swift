@@ -25,6 +25,35 @@ final class CloudAPIContractTests: XCTestCase {
         }
     }
 
+    func testBothShortcutsIncludeSingleWordGuideWithoutChangingInputOrResponseContract() throws {
+        for action in [AssistantAction.writeEnglish, .understandEnglish] {
+            for input in ["go", "recieve", "Please send the report."] {
+                let request = try CloudAPIContract.request(text: input, action: action, additionalInstructions: "", key: key)
+                let body = try XCTUnwrap(JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])
+                let messages = try XCTUnwrap(body["messages"] as? [[String: String]])
+                let prompt = try XCTUnwrap(messages.first?["content"])
+                XCTAssertEqual(messages.last?["content"], input)
+                XCTAssertTrue(prompt.contains("If the entire input is one standalone vocabulary word"))
+                XCTAssertTrue(prompt.contains("two short example sentences with Chinese translations"))
+                XCTAssertTrue(prompt.contains("third-person singular, past tense, past participle and present participle"))
+                XCTAssertTrue(prompt.contains("ambiguous spelling"))
+                XCTAssertTrue(prompt.contains("For sentences, phrases, identifiers, paths, URLs and code, use the normal task instead"))
+            }
+        }
+    }
+
+    func testSingleWordGuidesFitBothExistingResponseFormats() throws {
+        let notes = "- 释义：接收（动词）；正确拼写：receive。\n- 用法和词形：receives、received、receiving。\n- I receive mail. 我收到邮件。 She receives calls. 她接听电话。"
+        let writing = "## Score\n4\n## General\nreceive\n## General Notes\n\(notes)"
+        let understanding = "## Translation\n接收\n## Notes\n\(notes)"
+        let written = try CloudAPIContract.parseContent(writing, action: .writeEnglish)
+        let understood = try CloudAPIContract.parseContent(understanding, action: .understandEnglish)
+        XCTAssertEqual(written.candidates, ["receive"])
+        XCTAssertEqual(written.explanations, [notes])
+        XCTAssertEqual(understood.candidates, ["接收"])
+        XCTAssertEqual(understood.summary, notes)
+    }
+
     func testRequestHasFixedEndpointModelAndNonThinkingJSONConfiguration() throws {
         let text = "  Please fix `my_code`.\nDo not send.  "
         let request = try CloudAPIContract.request(text: text, action: .writeEnglish, additionalInstructions: "Keep ZOOK unchanged.", key: key)
